@@ -1,0 +1,50 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+dist/
+build/
+*.whl
+
+# ── Virtual environments ──
+.venv/
+venv/
+env/
+
+# ── IDE / Editor ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Codex ──
+.codex
+
+# ── Environment / secrets ──
+.env
+gen-lang-client-*.json
+
+# ── YOLO model weights ──
+models/best.pt
+
+# ── Runtime uploads (created by the app) ──
+uploads/
+
+# ── Runtime results (logs, run manifests) ──
+results/
+
+# ── Test / scratch files ──
+test-run-output.html
+test-image.jpg
+*.test.jpg
+*.test.png
+
+# ── Browser-saved page snapshots ──
+ShelfAnalytics _ Shelf Detector_files/
+
+# ── OS files ──
+.DS_Store
+Thumbs.db

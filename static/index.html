@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShelfAnalytics | Shelf Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6efe3;
+      --surface: rgba(255, 251, 244, 0.84);
+      --line: rgba(117, 92, 55, 0.16);
+      --text: #23170f;
+      --muted: #6c5a48;
+      --accent: #dd6b2d;
+      --accent-deep: #b84f18;
+      --teal: #1d7d74;
+      --danger: #b84141;
+      --radius-xl: 28px;
+      --radius-md: 16px;
+      --shadow: 0 24px 60px rgba(84, 56, 26, 0.14);
+      --shadow-soft: 0 10px 26px rgba(84, 56, 26, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Space Grotesk", sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(255, 213, 161, 0.92), transparent 34%),
+        radial-gradient(circle at 92% 10%, rgba(29, 125, 116, 0.18), transparent 24%),
+        linear-gradient(180deg, #f9f4eb 0%, #f4ead9 52%, #efe1cb 100%);
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 30px));
+      margin: 0 auto;
+      padding: 26px 0 46px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      text-decoration: none;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 234, 208, 0.7)), linear-gradient(135deg, #f9ad63, #de6a2d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .brand-mark svg { width: 26px; height: 26px; fill: var(--accent-deep); display: block; }
+
+    .brand strong {
+      display: block;
+      font-family: "Fraunces", serif;
+      font-size: 1.1rem;
+    }
+
+    .brand span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .top-link {
+      text-decoration: none;
+      border-radius: 999px;
+      border: 1px solid rgba(221, 107, 45, 0.25);
+      color: var(--accent-deep);
+      font-weight: 700;
+      padding: 10px 16px;
+      background: rgba(255, 252, 247, 0.9);
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      font-family: "Fraunces", serif;
+      font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+      margin-bottom: 8px;
+    }
+
+    .sub {
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .upload-box {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, #de6a2d, #f09b4e);
+      color: #fff9f4;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 14px 26px rgba(221, 107, 45, 0.24);
+      display: inline-block;
+      text-align: center;
+      transition: opacity 180ms ease;
+    }
+
+    .upload-box:hover,
+    .upload-box.dragover {
+      opacity: 0.88;
+    }
+
+    .upload-box strong {
+      color: #fff9f4;
+    }
+
+    .upload-box input { display: none; }
+
+    .upload-preview { display: none !important; }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #de6a2d, #f09b4e);
+      color: #fff9f4;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 14px 26px rgba(221, 107, 45, 0.24);
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .spinner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(221, 107, 45, 0.2);
+      background: rgba(255, 247, 235, 0.86);
+      color: var(--accent-deep);
+      font-weight: 700;
+    }
+
+    .error {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(184, 65, 65, 0.24);
+      background: rgba(255, 240, 237, 0.9);
+      color: var(--danger);
+    }
+
+    .card.hidden { display: none; }
+
+    .detected-image {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid rgba(35, 23, 15, 0.1);
+      background: #fff;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    }
+
+    .crop {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(35, 23, 15, 0.1);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .crop img {
+      display: block;
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+    }
+
+    .crop-meta {
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.85rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pill.known { background: rgba(29, 125, 116, 0.12); color: var(--teal); }
+    .pill.unknown { background: rgba(184, 65, 65, 0.12); color: var(--danger); }
+
+    .report-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      border-radius: 16px;
+      border: 1px solid rgba(35, 23, 15, 0.1);
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .metric .k { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .metric .v { font-family: "Fraunces", serif; font-size: 1.8rem; color: var(--accent-deep); }
+
+    .list {
+      border-radius: 14px;
+      border: 1px solid rgba(35, 23, 15, 0.1);
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.85);
+      min-height: 56px;
+    }
+
+    .list-gap {
+      margin-top: 10px;
+    }
+
+    .list strong { display: block; margin-bottom: 8px; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: rgba(255, 238, 216, 0.9);
+      border: 1px solid rgba(221, 107, 45, 0.18);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 720px) {
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .crop img { height: 130px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          </svg>
+        </span>
+        <span>
+          <strong>ShelfAnalytics</strong>
+          <span>Raw shelf image to product report</span>
+        </span>
+      </a>
+      <a class="top-link" href="/catalog-builder">Open catalog builder</a>
+    </header>
+
+    <section class="card" id="uploadCard">
+      <h2>1. Upload Raw Shelf Image</h2>
+      <p class="sub">Upload one raw shelf image. The system will detect products first, show crops immediately, then classify and generate the report.</p>
+
+      <label class="upload-box" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*">
+        <strong>Select or Drop Image</strong>
+      </label>
+
+      <div class="upload-preview" id="uploadPreview">
+        <img id="uploadPreviewImg" alt="Raw upload preview">
+      </div>
+
+      <div class="row">
+        <button class="btn" id="runBtn" disabled>Run Step-by-Step Pipeline</button>
+        <span class="status">YOLO best.pt + OpenCV + existing classifier</span>
+      </div>
+
+      <div class="spinner" id="spinner">Starting pipeline...</div>
+      <div class="error" id="errorMsg"></div>
+    </section>
+
+    <section class="card hidden" id="detectionCard">
+      <h2>2. Detected Products (Bounding Boxes)</h2>
+      <p class="sub" id="detectionInfo"></p>
+      <img class="detected-image" id="detectionImage" alt="Detected products">
+    </section>
+
+    <section class="card hidden" id="cropsCard">
+      <h2>3. Cropped Product Images</h2>
+      <p class="sub">Detected product crops are shown here before classification.</p>
+      <div class="grid" id="cropsGrid"></div>
+    </section>
+
+    <section class="card hidden" id="classifiedCard">
+      <h2>4. Classified Products</h2>
+      <p class="sub">Each cropped product is classified with Gemini 2.5 Flash using your existing pipeline.</p>
+      <div class="grid" id="classifiedGrid"></div>
+    </section>
+
+    <section class="card hidden" id="reportCard">
+      <h2>5. Report</h2>
+      <div class="report-grid" id="reportMetrics"></div>
+      <div class="list">
+        <strong>Detected Label Counts</strong>
+        <div class="chips" id="labelCounts"></div>
+      </div>
+      <div class="list list-gap">
+        <strong>Catalog Labels Not Found In This Image</strong>
+        <div class="chips" id="missingLabels"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+    const fileName = document.getElementById("fileName");
+    const uploadPreview = document.getElementById("uploadPreview");
+    const uploadPreviewImg = document.getElementById("uploadPreviewImg");
+    const runBtn = document.getElementById("runBtn");
+    const spinner = document.getElementById("spinner");
+    const errorMsg = document.getElementById("errorMsg");
+
+    const detectionCard = document.getElementById("detectionCard");
+    const cropsCard = document.getElementById("cropsCard");
+    const classifiedCard = document.getElementById("classifiedCard");
+    const reportCard = document.getElementById("reportCard");
+
+    const detectionInfo = document.getElementById("detectionInfo");
+    const detectionImage = document.getElementById("detectionImage");
+    const cropsGrid = document.getElementById("cropsGrid");
+    const classifiedGrid = document.getElementById("classifiedGrid");
+    const reportMetrics = document.getElementById("reportMetrics");
+    const labelCounts = document.getElementById("labelCounts");
+    const missingLabels = document.getElementById("missingLabels");
+
+    let selectedFile = null;
+
+    dropZone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("dragover");
+      const file = event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) {
+        setFile(file);
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (file) {
+        setFile(file);
+      }
+    });
+
+    function setFile(file) {
+      if (!file.type.startsWith("image/")) {
+        return;
+      }
+      selectedFile = file;
+      runBtn.disabled = false;
+
+      clearResults();
+    }
+
+    function clearResults() {
+      detectionCard.classList.add("hidden");
+      cropsCard.classList.add("hidden");
+      classifiedCard.classList.add("hidden");
+      reportCard.classList.add("hidden");
+      cropsGrid.innerHTML = "";
+      classifiedGrid.innerHTML = "";
+      reportMetrics.innerHTML = "";
+      labelCounts.innerHTML = "";
+      missingLabels.innerHTML = "";
+      errorMsg.style.display = "none";
+    }
+
+    runBtn.addEventListener("click", async () => {
+      if (!selectedFile) {
+        return;
+      }
+
+      runBtn.disabled = true;
+      spinner.style.display = "block";
+      errorMsg.style.display = "none";
+      clearResults();
+
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+
+      try {
+        spinner.textContent = "Step 1/5: Uploading image and running YOLO detection...";
+        const response = await fetch("/detect-shelf", {
+          method: "POST",
+          body: formData,
+        });
+
+        const detectData = await response.json();
+        if (!response.ok) {
+          throw new Error(detectData.detail || detectData.error || "Request failed");
+        }
+
+        renderDetection(detectData);
+        renderCrops(detectData);
+
+        spinner.textContent = "Step 4/5: Classifying cropped products...";
+        const classifyData = new FormData();
+        classifyData.append("run_id", detectData.run_id);
+
+        const classifyResponse = await fetch("/classify-detected-crops", {
+          method: "POST",
+          body: classifyData,
+        });
+
+        const classification = await classifyResponse.json();
+        if (!classifyResponse.ok) {
+          throw new Error(classification.detail || classification.error || "Classification failed");
+        }
+
+        renderClassifiedProducts(classification);
+        renderReport(classification);
+      } catch (error) {
+        errorMsg.textContent = error.message;
+        errorMsg.style.display = "block";
+      } finally {
+        spinner.style.display = "none";
+        runBtn.disabled = false;
+      }
+    });
+
+    function renderDetection(data) {
+      detectionInfo.textContent = "Total detections: " + data.total_detections;
+      if (data.detection_image_b64) {
+        detectionImage.src = "data:image/jpeg;base64," + data.detection_image_b64;
+      } else {
+        detectionImage.src = data.detection_image_url;
+      }
+      detectionCard.classList.remove("hidden");
+    }
+
+    function renderCrops(data) {
+      cropsGrid.innerHTML = "";
+      data.crops.forEach((crop) => {
+        const el = document.createElement("article");
+        el.className = "crop";
+
+        const img = document.createElement("img");
+        img.alt = "Crop";
+        if (crop.crop_image_b64) {
+          img.src = "data:image/jpeg;base64," + crop.crop_image_b64;
+        } else {
+          img.src = crop.crop_url;
+        }
+        el.appendChild(img);
+
+        const meta = document.createElement("div");
+        meta.className = "crop-meta";
+        meta.innerHTML =
+          '<strong>' + esc(crop.crop_filename) + '</strong>' +
+          '<span>Box: [' + crop.bbox.x1 + ', ' + crop.bbox.y1 + ', ' + crop.bbox.x2 + ', ' + crop.bbox.y2 + ']</span>';
+        el.appendChild(meta);
+
+        cropsGrid.appendChild(el);
+      });
+      cropsCard.classList.remove("hidden");
+    }
+
+    function renderClassifiedProducts(data) {
+      classifiedGrid.innerHTML = "";
+
+      data.classifications.forEach((item) => {
+        const el = document.createElement("article");
+        el.className = "crop";
+
+        const img = document.createElement("img");
+        img.alt = "Classified crop";
+        if (item.crop_image_b64) {
+          img.src = "data:image/jpeg;base64," + item.crop_image_b64;
+        } else {
+          img.src = item.crop_url;
+        }
+        el.appendChild(img);
+
+        const confidencePct = Math.round((item.confidence || 0) * 100);
+        const statusClass = item.is_unknown ? "unknown" : "known";
+
+        const meta = document.createElement("div");
+        meta.className = "crop-meta";
+        meta.innerHTML =
+          '<strong>' + esc(item.predicted_label) + '</strong>' +
+          '<span class="pill ' + statusClass + '">' + (item.is_unknown ? "Unknown" : "Matched") + '</span>' +
+          '<span>Confidence: ' + confidencePct + '%</span>' +
+          '<span>File: ' + esc(item.crop_filename) + '</span>';
+        el.appendChild(meta);
+
+        classifiedGrid.appendChild(el);
+      });
+
+      classifiedCard.classList.remove("hidden");
+    }
+
+    function toAbsoluteUrl(urlPath) {
+      if (!urlPath) {
+        return "";
+      }
+      if (urlPath.startsWith("http://") || urlPath.startsWith("https://")) {
+        return urlPath;
+      }
+      return window.location.origin + (urlPath.startsWith("/") ? urlPath : "/" + urlPath);
+    }
+
+    function renderReport(data) {
+      reportMetrics.innerHTML = "";
+      reportMetrics.appendChild(metric("Detections", data.total_detections));
+      reportMetrics.appendChild(metric("Known", data.total_detections - data.unknown_count));
+      reportMetrics.appendChild(metric("Unknown", data.unknown_count));
+      reportMetrics.appendChild(metric("Catalog Labels", data.existing_labels.length));
+
+      labelCounts.innerHTML = "";
+      const countEntries = Object.entries(data.label_counts || {});
+      if (countEntries.length === 0) {
+        labelCounts.appendChild(chip("No known labels detected"));
+      } else {
+        countEntries.forEach(([label, count]) => {
+          labelCounts.appendChild(chip(label + ": " + count));
+        });
+      }
+
+      missingLabels.innerHTML = "";
+      if (!data.missing_labels || data.missing_labels.length === 0) {
+        missingLabels.appendChild(chip("None"));
+      } else {
+        data.missing_labels.forEach((label) => {
+          missingLabels.appendChild(chip(label));
+        });
+      }
+
+      reportCard.classList.remove("hidden");
+    }
+
+    function metric(label, value) {
+      const div = document.createElement("div");
+      div.className = "metric";
+      div.innerHTML = '<div class="k">' + esc(label) + '</div><div class="v">' + esc(String(value)) + '</div>';
+      return div;
+    }
+
+    function chip(text) {
+      const span = document.createElement("span");
+      span.className = "chip";
+      span.textContent = text;
+      return span;
+    }
+
+    function esc(value) {
+      const div = document.createElement("div");
+      div.textContent = value;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>

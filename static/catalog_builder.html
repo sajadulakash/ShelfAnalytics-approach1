@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShelfAnalytics | Catalog Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f2f0ea;
+      --ink: #1f211e;
+      --muted: #5f655d;
+      --line: rgba(59, 75, 59, 0.15);
+      --surface: rgba(255, 255, 252, 0.82);
+      --surface-strong: #fffdfa;
+      --accent: #206e63;
+      --accent-deep: #184f47;
+      --accent-soft: #dff0ec;
+      --gold: #d9982a;
+      --danger: #b44646;
+      --shadow: 0 24px 60px rgba(37, 49, 40, 0.12);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: "Space Grotesk", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(223, 240, 236, 0.9), transparent 30%),
+        radial-gradient(circle at 90% 15%, rgba(217, 152, 42, 0.2), transparent 20%),
+        linear-gradient(180deg, #f8f6f0 0%, #efece5 50%, #e5e1d6 100%);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(223, 240, 236, 0.82)),
+        linear-gradient(140deg, #2f9a89, #1e665b);
+      box-shadow: var(--shadow);
+    }
+
+    .brand-mark svg {
+      width: 26px;
+      height: 26px;
+      fill: var(--accent-deep);
+    }
+
+    .brand-text strong,
+    h2,
+    h3 {
+      font-family: "Fraunces", serif;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 1.08rem;
+    }
+
+    .brand-text span,
+    .nav-links a,
+    .nav-links button {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-dropdown {
+      position: relative;
+    }
+
+    .nav-links a,
+    .nav-links button {
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.55);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .nav-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      display: none;
+      width: min(340px, calc(100vw - 32px));
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(32, 110, 99, 0.12);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(223, 240, 236, 0.94));
+      box-shadow: 0 18px 40px rgba(37, 49, 40, 0.18);
+      z-index: 10;
+    }
+
+    .nav-dropdown-menu.active {
+      display: block;
+    }
+
+    .panel,
+    .results {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .workspace > .panel,
+    .workspace > .results {
+      width: 100%;
+    }
+
+    .workspace.has-results {
+      grid-template-columns: minmax(0, 0.92fr) minmax(360px, 1.08fr);
+    }
+
+    .panel,
+    .results {
+      padding: 26px;
+    }
+
+    .panel-header,
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .panel-header p,
+    .results-header p,
+    .section p {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .status-chip {
+      position: relative;
+      padding: 11px 16px 11px 40px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-deep);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(223, 240, 236, 0.88));
+      border: 1px solid rgba(32, 110, 99, 0.14);
+      box-shadow: 0 14px 28px rgba(32, 110, 99, 0.12);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .status-chip::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, #56c0ae, #206e63);
+      box-shadow: 0 0 0 6px rgba(32, 110, 99, 0.08);
+    }
+
+    .section {
+      margin-bottom: 22px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .label-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .label-hint {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .label-browser-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .label-browser-header h3 {
+      font-size: 1.05rem;
+    }
+
+    .label-browser-meta {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .label-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .label-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+      border: 1px solid rgba(32, 110, 99, 0.12);
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(239, 247, 244, 0.92));
+      color: var(--accent-deep);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      line-height: 1.25;
+      text-align: center;
+      white-space: normal;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .label-pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(32, 110, 99, 0.28);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(223, 240, 236, 0.96));
+    }
+
+    .label-browser-empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(32, 110, 99, 0.24);
+      border-radius: var(--radius-lg);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(223, 240, 236, 0.42));
+      padding: 28px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: rgba(32, 110, 99, 0.56);
+      transform: translateY(-1px);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(208, 236, 229, 0.56));
+    }
+
+    .dropzone input {
+      display: none;
+    }
+
+    .dropzone h3 {
+      font-size: 1.55rem;
+      margin-bottom: 10px;
+    }
+
+    .dropzone p {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .hint-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .hint-pill,
+    .metric-card span {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .hint-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .preview-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(32, 110, 99, 0.12);
+      background: var(--surface-strong);
+      box-shadow: 0 10px 26px rgba(38, 50, 41, 0.08);
+    }
+
+    .preview-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-card footer {
+      padding: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 58px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: rgba(17, 23, 19, 0.72);
+      cursor: pointer;
+      font: inherit;
+      font-size: 1rem;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meta-note {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font: inherit;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #289383, #1d6458);
+      box-shadow: 0 16px 30px rgba(32, 110, 99, 0.24);
+      cursor: pointer;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .error {
+      display: none;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(180, 70, 70, 0.16);
+      background: rgba(255, 231, 231, 0.88);
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .spinner {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+      color: var(--muted);
+    }
+
+    .spinner.active {
+      display: inline-flex;
+    }
+
+    .ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 3px solid rgba(32, 110, 99, 0.18);
+      border-top-color: var(--accent);
+      animation: spin 1s linear infinite;
+    }
+
+    .results {
+      display: none;
+    }
+
+    .success-chip {
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .metric-card {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .metric-card strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 1.4rem;
+      font-family: "Fraunces", serif;
+    }
+
+    .context-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .context-card {
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid var(--line);
+    }
+
+    .context-card h3 {
+      margin-bottom: 12px;
+      font-size: 1.15rem;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(223, 240, 236, 0.7);
+      color: var(--accent-deep);
+      border: 1px solid rgba(32, 110, 99, 0.12);
+    }
+
+    .json-shell {
+      margin-top: 18px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid rgba(33, 42, 36, 0.08);
+      background: #121613;
+    }
+
+    .json-shell header {
+      padding: 12px 16px;
+      color: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.86rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    pre {
+      padding: 18px;
+      overflow: auto;
+      color: #d4efe8;
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .workspace,
+      .workspace.has-results,
+      .context-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar,
+      .panel-header,
+      .results-header,
+      .actions {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-dropdown-menu {
+        left: 0;
+        right: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>ShelfAnalytics</strong>
+          <span>Catalog builder for label-aware product context</span>
+        </span>
+      </a>
+      <nav class="nav-links">
+        <a href="/">Classifier</a>
+        <div class="nav-dropdown">
+          <button id="navShowLabelsBtn" type="button" aria-expanded="false" aria-controls="navLabelsMenu">Available Labels</button>
+          <div class="nav-dropdown-menu" id="navLabelsMenu">
+            <div class="label-browser-header">
+              <h3>Available labels</h3>
+              <span class="label-browser-meta" id="labelCount">Loading...</span>
+            </div>
+            <div class="label-list" id="labelList"></div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Build Product Context</h2>
+            <p>Pick one label, add up to five images of that exact product, and store its Vision-derived signature.</p>
+          </div>
+          <div class="status-chip">5 images</div>
+        </div>
+
+        <div class="section">
+          <label for="labelInput">Product label</label>
+          <input id="labelInput" type="text" placeholder="Example: Harpic">
+          <div class="label-actions">
+            <span class="label-hint" id="labelHint">See labels the system has already been trained on.</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <label>Training images</label>
+          <div class="dropzone" id="dropZone">
+            <h3>Drop five product views here.</h3>
+            <p>Supports JPG, PNG, WEBP. The page keeps the first five images you choose and uses them to update one label profile in the catalog.</p>
+            <div class="hint-row">
+              <span class="hint-pill">Front view</span>
+              <span class="hint-pill">Side view</span>
+              <span class="hint-pill">Partial/angled</span>
+              <span class="hint-pill">Harder real-world shot</span>
+            </div>
+            <input type="file" id="fileInput" multiple accept="image/*">
+          </div>
+          <div class="preview-grid" id="previewGrid"></div>
+        </div>
+
+        <div class="actions">
+          <div class="meta-note" id="metaNote">No images selected yet.</div>
+          <button class="btn" id="trainBtn" disabled>Extract And Store Context</button>
+        </div>
+
+        <div class="spinner" id="spinner">
+          <span class="ring" aria-hidden="true"></span>
+          <span>Calling Google Vision and updating the product catalog...</span>
+        </div>
+
+        <div class="error" id="errorBox"></div>
+      </div>
+
+      <div class="results" id="results">
+        <div class="results-header">
+          <div>
+            <h2>Stored Label Profile</h2>
+            <p>The API has aggregated the current label's strongest recurring characteristics and saved them to the catalog.</p>
+          </div>
+          <div class="success-chip" id="successChip">Catalog updated</div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-card">
+            <span>Label</span>
+            <strong id="metricLabel">-</strong>
+          </div>
+          <div class="metric-card">
+            <span>New images</span>
+            <strong id="metricNewImages">0</strong>
+          </div>
+          <div class="metric-card">
+            <span>Total training images</span>
+            <strong id="metricTotalImages">0</strong>
+          </div>
+        </div>
+
+        <div class="context-grid">
+          <article class="context-card">
+            <h3>Top OCR Terms</h3>
+            <div class="chip-list" id="ocrTerms"></div>
+          </article>
+          <article class="context-card">
+            <h3>Packaging Signals</h3>
+            <div class="chip-list" id="packagingSignals"></div>
+          </article>
+          <article class="context-card">
+            <h3>Top Vision Labels</h3>
+            <div class="chip-list" id="topLabels"></div>
+          </article>
+          <article class="context-card">
+            <h3>Dominant Colors</h3>
+            <div class="chip-list" id="dominantColors"></div>
+          </article>
+        </div>
+
+        <div class="json-shell">
+          <header>Aggregated context written to data/product_catalog.json</header>
+          <pre id="jsonOutput"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const workspace = document.querySelector(".workspace");
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const labelInput = document.getElementById("labelInput");
+    const navShowLabelsBtn = document.getElementById("navShowLabelsBtn");
+    const navLabelsMenu = document.getElementById("navLabelsMenu");
+    const labelHint = document.getElementById("labelHint");
+    const labelCount = document.getElementById("labelCount");
+    const labelList = document.getElementById("labelList");
+    const previewGrid = document.getElementById("previewGrid");
+    const metaNote = document.getElementById("metaNote");
+    const trainBtn = document.getElementById("trainBtn");
+    const spinner = document.getElementById("spinner");
+    const errorBox = document.getElementById("errorBox");
+    const results = document.getElementById("results");
+    const metricLabel = document.getElementById("metricLabel");
+    const metricNewImages = document.getElementById("metricNewImages");
+    const metricTotalImages = document.getElementById("metricTotalImages");
+    const ocrTerms = document.getElementById("ocrTerms");
+    const packagingSignals = document.getElementById("packagingSignals");
+    const topLabels = document.getElementById("topLabels");
+    const dominantColors = document.getElementById("dominantColors");
+    const jsonOutput = document.getElementById("jsonOutput");
+
+    let selectedFiles = [];
+    let catalogLabelsLoaded = false;
+
+    function renderChips(container, items, formatter) {
+      container.innerHTML = "";
+      if (!items || items.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "chip";
+        empty.textContent = "No strong signal yet";
+        container.appendChild(empty);
+        return;
+      }
+
+      items.forEach((item) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = formatter ? formatter(item) : item;
+        container.appendChild(chip);
+      });
+    }
+
+    function renderAvailableLabels(labels) {
+      labelList.innerHTML = "";
+
+      if (!labels || labels.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "label-browser-empty";
+        empty.textContent = "No labels are stored yet. Train a product first and it will appear here.";
+        labelList.appendChild(empty);
+        labelCount.textContent = "0 labels";
+        return;
+      }
+
+      labels.forEach((label) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "label-pill";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+          labelInput.value = label;
+          updateState();
+          labelHint.textContent = "Selected trained label: " + label;
+          closeAvailableLabels();
+        });
+        labelList.appendChild(button);
+      });
+
+      labelCount.textContent = labels.length + " label" + (labels.length > 1 ? "s" : "");
+    }
+
+    async function loadAvailableLabels() {
+      if (navShowLabelsBtn) {
+        navShowLabelsBtn.disabled = true;
+      }
+      labelHint.textContent = "Loading labels the system has already trained...";
+      try {
+        const response = await fetch("/product-catalog");
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || data.error || "Could not load catalog labels");
+        }
+
+        const labels = (data.products || [])
+          .map((product) => product.label)
+          .filter((label) => typeof label === "string" && label.trim().length > 0);
+
+        renderAvailableLabels(labels);
+        catalogLabelsLoaded = true;
+        labelHint.textContent = labels.length > 0
+          ? ""
+          : "No labels found in the catalog yet.";
+      } catch (error) {
+        labelList.innerHTML = "";
+        const empty = document.createElement("div");
+        empty.className = "label-browser-empty";
+        empty.textContent = error.message;
+        labelList.appendChild(empty);
+        labelCount.textContent = "Unavailable";
+        labelHint.textContent = "Could not read the catalog right now.";
+      } finally {
+        if (navShowLabelsBtn) {
+          navShowLabelsBtn.disabled = false;
+        }
+      }
+    }
+
+    async function openAvailableLabels() {
+      const opening = !navLabelsMenu.classList.contains("active");
+      navLabelsMenu.classList.add("active");
+      navShowLabelsBtn.setAttribute("aria-expanded", "true");
+
+      if ((opening || !catalogLabelsLoaded) && !catalogLabelsLoaded) {
+        await loadAvailableLabels();
+      }
+    }
+
+    function closeAvailableLabels() {
+      navLabelsMenu.classList.remove("active");
+      navShowLabelsBtn.setAttribute("aria-expanded", "false");
+    }
+
+    async function toggleAvailableLabels() {
+      if (navLabelsMenu.classList.contains("active")) {
+        closeAvailableLabels();
+        return;
+      }
+
+      await openAvailableLabels();
+    }
+
+    function setResultsVisible(isVisible) {
+      results.style.display = isVisible ? "block" : "none";
+      workspace.classList.toggle("has-results", isVisible);
+    }
+
+    function updateState() {
+      const labelFilled = labelInput.value.trim().length > 0;
+      trainBtn.disabled = !(labelFilled && selectedFiles.length > 0);
+      metaNote.textContent = selectedFiles.length > 0
+        ? selectedFiles.length + " image" + (selectedFiles.length > 1 ? "s" : "") + " ready for label training"
+        : "No images selected yet.";
+    }
+
+    function renderPreviews() {
+      previewGrid.innerHTML = "";
+      selectedFiles.forEach((file, index) => {
+        const card = document.createElement("article");
+        card.className = "preview-card";
+
+        const image = document.createElement("img");
+        image.src = URL.createObjectURL(file);
+        image.alt = file.name;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "remove-btn";
+        removeBtn.type = "button";
+        removeBtn.setAttribute("aria-label", "Remove image");
+        removeBtn.textContent = "x";
+        removeBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          selectedFiles.splice(index, 1);
+          renderPreviews();
+        });
+
+        const footer = document.createElement("footer");
+        footer.textContent = file.name;
+
+        card.appendChild(image);
+        card.appendChild(removeBtn);
+        card.appendChild(footer);
+        previewGrid.appendChild(card);
+      });
+      updateState();
+    }
+
+    function addFiles(files) {
+      for (const file of files) {
+        if (!file.type.startsWith("image/")) {
+          continue;
+        }
+        if (selectedFiles.length >= 5) {
+          break;
+        }
+        selectedFiles.push(file);
+      }
+      renderPreviews();
+    }
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("dragover");
+      addFiles(event.dataTransfer.files);
+    });
+    fileInput.addEventListener("change", () => {
+      addFiles(fileInput.files);
+      fileInput.value = "";
+    });
+    labelInput.addEventListener("input", updateState);
+    navShowLabelsBtn.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      await toggleAvailableLabels();
+    });
+    navLabelsMenu.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+    document.addEventListener("click", () => {
+      closeAvailableLabels();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeAvailableLabels();
+      }
+    });
+
+    trainBtn.addEventListener("click", async () => {
+      const label = labelInput.value.trim();
+      if (!label || selectedFiles.length === 0) {
+        return;
+      }
+
+      errorBox.style.display = "none";
+      setResultsVisible(false);
+      trainBtn.disabled = true;
+      spinner.classList.add("active");
+
+      const formData = new FormData();
+      formData.append("label", label);
+      selectedFiles.forEach((file) => formData.append("images", file));
+
+      try {
+        const response = await fetch("/catalog/train-product", {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || data.error || "Catalog update failed");
+        }
+
+        metricLabel.textContent = data.label;
+        metricNewImages.textContent = data.new_images_processed;
+        metricTotalImages.textContent = data.total_training_images;
+        renderChips(ocrTerms, data.aggregated_context.top_ocr_terms, (item) => item.term + " (" + item.count + ")");
+        renderChips(packagingSignals, data.aggregated_context.packaging_signals, (item) => item.value + " (" + item.count + ")");
+        renderChips(topLabels, data.aggregated_context.top_labels, (item) => item.value + " (" + item.count + ")");
+        renderChips(dominantColors, data.aggregated_context.dominant_colors, (item) => item.hex + " (" + item.occurrences + ")");
+        jsonOutput.textContent = JSON.stringify(data.aggregated_context, null, 2);
+        setResultsVisible(true);
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.style.display = "block";
+      } finally {
+        spinner.classList.remove("active");
+        updateState();
+      }
+    });
+
+    setResultsVisible(false);
+    updateState();
+  </script>
+</body>
+</html>
